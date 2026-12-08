@@ -10,7 +10,10 @@ não tem "publicado". Depois de publicar, o script grava o id no próprio arquiv
 
     {"quando": "2026-12-08T12:00:00-03:00", "tipo": "reels",
      "video": "https://.../01.mp4", "capa": "https://.../01_capa.jpg",
-     "legenda": "...", "musica_id": "1068592065620532", "volume_musica": 15}
+     "legenda": "...", "musica_id": "1068592065620532", "volume_musica": 15,
+     "ia": true}
+
+"ia": true liga a etiqueta de conteúdo feito com IA (não vale para carrossel).
 
     {"quando": "...", "tipo": "carrossel", "imagens": ["https://.../01.jpg", ...],
      "legenda": "..."}
@@ -63,6 +66,8 @@ def publicar_reels(item):
                   caption=item.get("legenda", ""), share_to_feed="true")
     if item.get("capa"):
         params["cover_url"] = item["capa"]
+    if item.get("ia"):
+        params["is_ai_generated"] = "true"
     if item.get("musica_id"):
         params["audio_configuration"] = json.dumps({
             "audio_id": str(item["musica_id"]),
@@ -84,8 +89,9 @@ def publicar_carrossel(item):
 
 
 def publicar_foto(item):
+    extra = {"is_ai_generated": "true"} if item.get("ia") else {}
     container = chamar("POST", f"{IG}/media", image_url=item["imagens"][0],
-                       caption=item.get("legenda", ""))["id"]
+                       caption=item.get("legenda", ""), **extra)["id"]
     esperar_pronto(container)
     return chamar("POST", f"{IG}/media_publish", creation_id=container)["id"]
 
