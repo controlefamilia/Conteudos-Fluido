@@ -1,0 +1,34 @@
+name: Publicar agenda
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Publicar o que estiver na hora
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          IG_USER_ID: "17841464113567099"
+        run: python publicador/publicar_meta.py publicador/agenda.json
+        continue-on-error: true
+      - name: Gravar o que foi publicado
+        run: |
+          git config user.name "publicador"
+          git config user.email "publicador@users.noreply.github.com"
+          git add publicador/agenda.json
+          git diff --cached --quiet || (git commit -m "Agenda: registro de publicação" && git pull --rebase && git push)
